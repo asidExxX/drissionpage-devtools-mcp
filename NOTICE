@@ -1,8 +1,23 @@
+drissionpage-devtools-mcp
+
+Starting with version 0.4.1, the project as a whole is licensed under
+the GNU Affero General Public License, version 3 only (AGPL-3.0-only).
+See LICENSE. This change does not revoke earlier grants or change the
+licenses of third-party material.
+
+Third-party notices
+
 This distribution retains tool names, descriptions and JSON schemas from
 js-reverse-mcp (https://github.com/zhizhuodemao/js-reverse-mcp), which contains
 work derived from chrome-devtools-mcp (Copyright 2025 Google LLC).
-Those original components were distributed under the Apache License, Version 2.0.
+Those original components retain their Apache License, Version 2.0 terms.
+See LICENSES/Apache-2.0.txt.
 
 Version 0.3.0 replaces the vendored JavaScript runtime and Node MCP proxy with
 a native Python implementation. The optional DevTools frontend selection query
 and the tool interface definitions preserve behavior from the original work.
+Version 0.4.0 extends the tool definitions with proxy and network controls.
+
+DrissionPage is installed separately and is subject to its own license.
+Commercial use of DrissionPage requires authorization from its copyright
+holder. See https://www.drissionpage.cn/support/ for details.

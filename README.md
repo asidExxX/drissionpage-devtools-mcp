@@ -2,6 +2,8 @@
 
 基于 **DrissionPage 和原生 Python CDP** 的浏览器调试 MCP 服务。提供 39 个工具，支持源码搜索、断点单步、网络与 WebSocket 分析、临时代理和独立 HTTP 请求。
 
+[AGPL-3.0-only](LICENSE) · [第三方许可与商用说明](#许可证)
+
 ## 快速安装
 
 需要 Python 3.11+。浏览器调试需要 Chrome、Edge 或兼容 Chromium 的浏览器。无需 Node.js、npm 或 Git。
@@ -224,3 +226,13 @@ python -m pytest -q
 - 只跑不需要浏览器的测试：`python -m pytest -q -m 'not browser'`。
 
 浏览器测试只关闭自己创建的隔离实例，不接管日常使用的端口或 profile。
+
+## 许可证
+
+从 **0.4.1** 起，本项目整体采用 [GNU Affero General Public License 第 3 版](LICENSE)（`AGPL-3.0-only`，仅第 3 版）。此前已按 Apache-2.0 发布的版本仍可按原许可使用。
+
+如果你修改本程序并允许用户通过网络与修改版远程交互，须按 AGPL 第 13 条向这些用户显著提供免费获取该修改版对应源代码的途径。
+
+源自 js-reverse-mcp 和 chrome-devtools-mcp 的第三方内容保留 [Apache-2.0 许可](LICENSES/Apache-2.0.txt)，详见 [NOTICE](NOTICE)。
+
+DrissionPage 由包管理器单独安装，适用其自身许可。**商用 DrissionPage 需要另行获得作者授权**，请参阅[官方授权说明](https://www.drissionpage.cn/support/)。如需将其与本项目打包分发，请事先核对双方许可的兼容性。
