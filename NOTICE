@@ -1,0 +1,8 @@
+This distribution retains tool names, descriptions and JSON schemas from
+js-reverse-mcp (https://github.com/zhizhuodemao/js-reverse-mcp), which contains
+work derived from chrome-devtools-mcp (Copyright 2025 Google LLC).
+Those original components were distributed under the Apache License, Version 2.0.
+
+Version 0.3.0 replaces the vendored JavaScript runtime and Node MCP proxy with
+a native Python implementation. The optional DevTools frontend selection query
+and the tool interface definitions preserve behavior from the original work.

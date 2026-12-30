@@ -1,13 +1,11 @@
 {
   "mcpServers": {
     "drissionpage-devtools": {
-      "command": "/absolute/path/to/drissionpage-devtools-mcp/.venv/bin/drissionpage-devtools-mcp",
+      "command": "C:/absolute/path/to/drissionpage-devtools-mcp/.venv/Scripts/python.exe",
       "args": [
-        "--port",
-        "9222",
-        "--chrome-arg=--fingerprinting-canvas-image-data-noise",
-        "--chrome-arg=--webrtc-ip-handling-policy=disable_non_proxied_udp",
-        "--chrome-arg=--force-webrtc-ip-handling-policy"
+        "-m", "drissionpage_devtools_mcp.server",
+        "--port", "9222",
+        "--user-data-dir", "C:/absolute/path/to/dedicated-debug-profile"
       ]
     }
   }

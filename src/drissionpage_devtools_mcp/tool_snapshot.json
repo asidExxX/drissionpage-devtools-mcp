@@ -70,6 +70,43 @@
     "execution": null
   },
   {
+    "name": "clear_network_requests",
+    "description": "Discard all HTTP request records for this page, including preserved navigations. Leaves browser cache, cookies, WebSocket frames and request numbering intact.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "category": "network"
+    }
+  },
+  {
+    "name": "close_proxy_context",
+    "description": "Close all tabs in one isolated proxy context created by this MCP and discard its temporary state. Other contexts are untouched.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "proxyContextId": {
+          "type": "string",
+          "description": "The proxyContextId returned by new_page or list_pages.",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "proxyContextId"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "category": "navigation"
+    }
+  },
+  {
     "name": "evaluate_script",
     "title": null,
     "description": "Evaluate a JavaScript function inside the currently selected page. Returns the response as JSON\nso returned values have to JSON-serializable. When execution is paused at a breakpoint, automatically evaluates in the paused call frame context.",
@@ -78,12 +115,12 @@
       "properties": {
         "function": {
           "type": "string",
-          "description": "A JavaScript function declaration to be executed by the tool in the currently selected page.\nExample without arguments: `() => {\n  return document.title\n}` or `async () => {\n  return await fetch(\"example.com\")\n}`.\nExample with arguments: `(el) => {\n  return el.innerText;\n}`\n"
+          "description": "A zero-argument JavaScript function, e.g. () => document.title or async () => (await fetch(\"/api\")).json(). While paused, local scope variables are accessible. Return a JSON-serializable value."
         },
         "mainWorld": {
           "type": "boolean",
           "default": false,
-          "description": "Execute the function in the page main world instead of the default isolated context. Use this when you need to access page-defined globals (e.g. window.bdms, window.app). The function must be synchronous and return a JSON-serializable value."
+          "description": "Execute directly in the selected frame main world instead of an isolated world. Supports synchronous and async functions; use for page-defined globals. Paused execution evaluates in the top call frame."
         }
       },
       "required": [
@@ -375,6 +412,58 @@
     "execution": null
   },
   {
+    "name": "http_request",
+    "description": "Fetch an HTTP(S) URL once without Chrome, JavaScript, browser cookies or environment proxies. Pass proxy for a proxied GET/HEAD. Returns status, final URL and bounded body (binary as base64). Use new_page for browser sessions.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "description": "HTTP(S) URL to request.",
+          "minLength": 1
+        },
+        "method": {
+          "type": "string",
+          "description": "Request method.",
+          "enum": [
+            "GET",
+            "HEAD"
+          ],
+          "default": "GET"
+        },
+        "proxy": {
+          "type": "string",
+          "description": "HTTP, HTTPS or SOCKS5 host:port URL, or 'configured' for DRISSIONPAGE_PROXY. Prefer configured for authenticated proxies. SOCKS5 uses remote DNS. Omit for direct access.",
+          "minLength": 1
+        },
+        "timeout": {
+          "type": "integer",
+          "description": "Connection/read timeout in milliseconds. Zero uses the server default.",
+          "minimum": 0
+        },
+        "maxBytes": {
+          "type": "integer",
+          "description": "Preview byte limit before text decoding or base64 encoding. Capped by --max-payload.",
+          "minimum": 1
+        },
+        "followRedirects": {
+          "type": "boolean",
+          "description": "Follow HTTP redirects within this session.",
+          "default": true
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "category": "network"
+    }
+  },
+  {
     "name": "inject_before_load",
     "title": null,
     "description": "Injects a JavaScript script that runs before any page script on every page load (including refreshes and navigations). Persists until removed. Uses CDP Page.addScriptToEvaluateOnNewDocument.",
@@ -522,7 +611,7 @@
   {
     "name": "list_network_requests",
     "title": null,
-    "description": "List network requests for the currently selected page since the last navigation. Results are sorted newest-first. By default returns the 20 most recent requests; use pageSize/pageIdx to paginate.",
+    "description": "List network requests for the currently selected page since the last navigation. Results are sorted newest-first. By default returns the 20 most recent requests; use pageSize/pageIdx to paginate. Combine URL, methods, status, resourceTypes and afterReqid filters.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -567,6 +656,29 @@
           "type": "boolean",
           "default": false,
           "description": "Set to true to return the preserved requests over the last 3 navigations."
+        },
+        "urlFilter": {
+          "type": "string",
+          "description": "Case-insensitive URL substring."
+        },
+        "methods": {
+          "type": "array",
+          "description": "HTTP methods to include (case-insensitive).",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "type": "integer",
+          "description": "Exact HTTP response status.",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "afterReqid": {
+          "type": "integer",
+          "description": "Only match requests with a greater reqid on this page.",
+          "minimum": 0
         }
       },
       "additionalProperties": false,
@@ -588,7 +700,7 @@
   {
     "name": "list_pages",
     "title": null,
-    "description": "Get a list of pages open in the browser.",
+    "description": "List open pages, their selection and any proxy and proxyContextId managed by this MCP.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -682,7 +794,7 @@
   {
     "name": "navigate_page",
     "title": null,
-    "description": "Navigates the currently selected page to a URL, or performs back/forward/reload navigation. Waits for DOMContentLoaded event (not full page load). Default timeout is 10 seconds. After navigation, stale script IDs are cleared and fresh ones are captured automatically. All breakpoints (URL, XHR, DOM) are preserved across navigation.",
+    "description": "Navigate the selected page by URL or back/forward/reload. Waits for DOMContentLoaded (default 10 seconds), or returns paused=true if a breakpoint interrupts loading. URL breakpoints, XHR breakpoints and pre-load injections persist across navigation. Keeps the tab's existing proxy. Use new_page with proxy to change route.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -728,7 +840,7 @@
   {
     "name": "new_page",
     "title": null,
-    "description": "Creates a new page and navigates to the specified URL. Waits for DOMContentLoaded event (not full page load). Default timeout is 10 seconds.",
+    "description": "Open and select a tab. For browsing a site through a proxy, pass proxy to create a fresh isolated context without restarting Chrome or sharing cookies. Waits for DOMContentLoaded. Subsequent navigation in this tab retains the proxy. Close with close_proxy_context.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -738,7 +850,13 @@
         },
         "timeout": {
           "type": "integer",
-          "description": "Maximum wait time in milliseconds. If set to 0, the default timeout will be used."
+          "description": "Maximum wait time in milliseconds. If set to 0, the default timeout will be used.",
+          "minimum": 0
+        },
+        "proxy": {
+          "type": "string",
+          "description": "Single HTTP, HTTPS or SOCKS5 proxy (e.g. 127.0.0.1:7890 or socks5://127.0.0.1:1080), or 'configured' for DRISSIONPAGE_PROXY. No credentials. Includes loopback traffic. Omit for the normal browser profile.",
+          "minLength": 1
         }
       },
       "required": [
@@ -1161,7 +1279,7 @@
   {
     "name": "take_screenshot",
     "title": null,
-    "description": "Take a screenshot of the page or element.",
+    "description": "Take a viewport or full-page screenshot of the selected page. Resume JavaScript first if execution is paused.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1182,7 +1300,7 @@
         },
         "fullPage": {
           "type": "boolean",
-          "description": "If set to true takes a screenshot of the full page instead of the currently visible viewport. Incompatible with uid."
+          "description": "Capture the full document instead of the viewport."
         },
         "filePath": {
           "type": "string",
@@ -1258,5 +1376,86 @@
     },
     "meta": null,
     "execution": null
+  },
+  {
+    "name": "wait_for_network_request",
+    "description": "Wait for a matching request on the selected page, including an already captured match or a network failure. Use afterReqid to exclude older requests. Returns the newest matching summary with reqid for get_network_request. Does not issue a request.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "waitFor": {
+          "type": "string",
+          "enum": ["finished", "response"],
+          "default": "finished",
+          "description": "Wait for completion by default. Use response for headers only, e.g. streams or unread fetch bodies. Network failures also finish the wait unless excluded by filters."
+        },
+        "urlFilter": {
+          "type": "string",
+          "description": "Case-insensitive URL substring."
+        },
+        "methods": {
+          "type": "array",
+          "description": "HTTP methods to include (case-insensitive).",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "status": {
+          "type": "integer",
+          "description": "Exact HTTP response status.",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "afterReqid": {
+          "type": "integer",
+          "description": "Only match requests with a greater reqid on this page.",
+          "minimum": 0
+        },
+        "resourceTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "document",
+              "stylesheet",
+              "image",
+              "media",
+              "font",
+              "script",
+              "texttrack",
+              "xhr",
+              "fetch",
+              "prefetch",
+              "eventsource",
+              "websocket",
+              "manifest",
+              "signedexchange",
+              "ping",
+              "cspviolationreport",
+              "preflight",
+              "other"
+            ]
+          },
+          "description": "Filter requests to only return requests of the specified resource types. When omitted or empty, returns all requests."
+        },
+        "includePreservedRequests": {
+          "type": "boolean",
+          "default": false,
+          "description": "Set to true to return the preserved requests over the last 3 navigations."
+        },
+        "timeout": {
+          "type": "integer",
+          "description": "Wait timeout in milliseconds. Zero uses the server default.",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "category": "network"
+    }
   }
 ]
